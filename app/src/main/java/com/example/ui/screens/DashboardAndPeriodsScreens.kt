@@ -934,7 +934,7 @@ fun PeriodStatementScreen(
                         color = NavyPrimary
                     )
                     StatementLine("المرتب الأساسي", Formatters.money(statement.basicSalary))
-                    StatementLine("بدل الأكل", Formatters.money(statement.foodAllowance))
+                    StatementLine("بدل اللبن", Formatters.money(statement.foodAllowance))
                     if (statement.transportAllowance > BigDecimal.ZERO) {
                         StatementLine("بدل المواصلات", Formatters.money(statement.transportAllowance))
                     }
