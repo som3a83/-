@@ -434,7 +434,7 @@ class PayrollRepository(private val db: MoratabiDatabase) {
             return@withTransaction ActionResult.Error("الدورة مقفولة")
         }
 
-        val cleanPermission = permissionHours.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+        val cleanPermission = permissionHours.max(BigDecimal.ZERO).setScale(6, RoundingMode.HALF_UP)
         val cleanIn = if (status == AttendanceStatus.PRESENT) checkInMinutes else null
         val cleanOut = if (status == AttendanceStatus.PRESENT) checkOutMinutes else null
         val cleanLeaveId = if (status == AttendanceStatus.LEAVE) leaveTypeId else null
