@@ -117,8 +117,8 @@ private fun AuthenticatedMoratabiContent(
                 val app = checkNotNull(this[APPLICATION_KEY]) {
                     "APPLICATION_KEY missing from CreationExtras"
                 }
-                val databaseId = app.getString(R.string.firestore_database_id)
-                val firestore = FirebaseFirestore.getInstance(databaseId)
+                // Use this Firebase project's default Firestore database.
+                val firestore = FirebaseFirestore.getInstance()
                 MoratabiViewModel(
                     repository = PayrollRepository(MoratabiDatabase.getInstance(app)),
                     firestoreRepository = FirestorePayrollRepository(firestore, Firebase.auth),
