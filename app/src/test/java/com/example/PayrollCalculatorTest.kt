@@ -149,6 +149,59 @@ class PayrollCalculatorTest {
     }
 
     @Test
+    fun `payslip preserves fractional permission hours and matches October 2026 net pay`() {
+        val company = CompanyEntity(
+            id = 241L,
+            name = "شركة السويدي للصناعات الغذائية",
+            employeeCode = "241",
+            department = "المخازن - الإدارة",
+            jobTitle = "مدخل بيانات",
+            employmentStartDate = LocalDate.of(2025, 12, 27),
+            isActive = true
+        )
+        val settings = CompanySettingsEntity(
+            companyId = 241L,
+            basicSalary = BigDecimal("6000.00"),
+            foodAllowance = BigDecimal("250.00"),
+            incentive = BigDecimal("1750.00"),
+            absenceDeductionPerDay = BigDecimal("200.00"),
+            permissionDeductionPerHour = BigDecimal("25.00")
+        )
+        val period = PayPeriodEntity(
+            id = 202610L,
+            companyId = 241L,
+            startDate = LocalDate.of(2026, 10, 1),
+            endDate = LocalDate.of(2026, 10, 30)
+        )
+        val days = listOf(
+            AttendanceDayEntity(companyId = 241L, date = LocalDate.of(2026, 10, 2), status = AttendanceStatus.ABSENT),
+            AttendanceDayEntity(companyId = 241L, date = LocalDate.of(2026, 10, 3), status = AttendanceStatus.ABSENT),
+            AttendanceDayEntity(companyId = 241L, date = LocalDate.of(2026, 10, 4), status = AttendanceStatus.ABSENT),
+            AttendanceDayEntity(
+                companyId = 241L,
+                date = LocalDate.of(2026, 10, 5),
+                status = AttendanceStatus.PRESENT,
+                permissionHours = BigDecimal("4.754722222")
+            )
+        )
+
+        val statement = PayrollCalculator.computeStatement(company, settings, period, days, emptyList())
+        assertEquals(BigDecimal("4.754722"), statement.totalPermissionHours)
+        assertEquals(BigDecimal("600.00"), statement.absenceDeduction)
+        assertEquals(BigDecimal("118.87"), statement.permissionDeduction)
+        assertEquals(BigDecimal("718.87"), statement.totalDeductions)
+        assertEquals(BigDecimal("7281.13"), statement.netPay)
+
+        val snapshot = PayrollCalculator.snapshotToJson(statement)
+        val restored = PayrollCalculator.snapshotFromJson(
+            period.copy(status = com.example.domain.PeriodStatus.CLOSED, snapshotJson = snapshot),
+            snapshot
+        )
+        assertEquals(BigDecimal("4.754722"), restored?.totalPermissionHours)
+        assertEquals(BigDecimal("118.87"), restored?.permissionDeduction)
+    }
+
+    @Test
     fun `xlsx exporter creates valid multi-sheet rtl workbook`() {
         val bundle = BackupBundle(
             companies = listOf(CompanyEntity(id = 1L, name = "شركة السلام", isActive = true)),
