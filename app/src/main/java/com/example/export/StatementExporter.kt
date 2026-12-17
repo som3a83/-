@@ -62,7 +62,7 @@ object StatementExporter {
         row("")
         row("المستحقات", "المبلغ (${statement.currency})")
         row("المرتب الأساسي", Formatters.money(statement.basicSalary))
-        row("بدل الأكل", Formatters.money(statement.foodAllowance))
+        row("بدل اللبن", Formatters.money(statement.foodAllowance))
         if (statement.transportAllowance > BigDecimal.ZERO) {
             row("بدل المواصلات", Formatters.money(statement.transportAllowance))
         }
@@ -258,7 +258,7 @@ object StatementExporter {
         // Earnings
         drawSectionHeader("المستحقات")
         drawLineItem("المرتب الأساسي", statement.basicSalary)
-        drawLineItem("بدل الأكل", statement.foodAllowance)
+        drawLineItem("بدل اللبن", statement.foodAllowance)
         if (statement.transportAllowance > BigDecimal.ZERO) {
             drawLineItem("بدل المواصلات", statement.transportAllowance)
         }
