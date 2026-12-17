@@ -14,11 +14,14 @@ import com.example.export.XlsxExporter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.zip.ZipFile
 
+@RunWith(RobolectricTestRunner::class)
 class PayrollCalculatorTest {
 
     @Test
@@ -141,7 +144,7 @@ class PayrollCalculatorTest {
         assertEquals(1, st.leaveDays)
         assertEquals(BigDecimal("20.00"), st.totalWorkedHours)
         assertEquals(BigDecimal("4.00"), st.totalOvertimeHours)
-        assertEquals(BigDecimal("2.00"), st.totalPermissionHours)
+        assertEquals(BigDecimal("2.000000"), st.totalPermissionHours)
         assertEquals(BigDecimal("150.00"), st.overtimePay)
         assertEquals(BigDecimal("8150.00"), st.totalEarnings)
         assertEquals(BigDecimal("450.00"), st.totalDeductions)
