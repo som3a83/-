@@ -1,0 +1,46 @@
+# Gradle & Build Outputs
+.gradle/
+**/.gradle/
+build/
+**/build/
+.build-outputs/
+gradle-app.setting
+!gradle/wrapper/gradle-wrapper.jar
+
+# Kotlin
+.kotlin/
+
+# Local & Secret Configuration
+local.properties
+**/local.properties
+.env
+.env.*
+!.env.example
+
+# Keystores & Signing Credentials
+*.jks
+*.keystore
+*.p12
+debug.keystore
+debug.keystore.base64
+keystore.properties
+
+# Android Studio / IntelliJ / VS Code / OS
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Android NDK / Captures / Logs / Previews
+captures/
+.externalNativeBuild/
+.cxx/
+lint/
+.android-preview/
+*-debug.log
+hs_err_pid*
+firebase-debug.log
+firestore-debug.log

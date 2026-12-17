@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Google user profile and cloud sync metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address."
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest cloud sync (FieldValue.serverTimestamp())."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "CloudCompany": {
+      "title": "CloudCompany",
+      "description": "Employer company profile owned by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "localId": { "type": "integer", "description": "Local Room company primary key ID." },
+        "name": { "type": "string", "description": "Company name." },
+        "employeeCode": { "type": "string", "description": "Optional employee code." },
+        "department": { "type": "string", "description": "Optional department name." },
+        "jobTitle": { "type": "string", "description": "Optional job title." },
+        "currency": { "type": "string", "description": "Currency symbol or code." },
+        "employmentStartDate": { "type": "string", "description": "Optional ISO start date (YYYY-MM-DD)." },
+        "activeCompany": { "type": "boolean", "description": "Whether this company is currently active." },
+        "localCreatedAt": { "type": "integer", "description": "Original epoch millis creation timestamp." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "localId", "name", "currency", "activeCompany", "localCreatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudCompanySettings": {
+      "title": "CloudCompanySettings",
+      "description": "Payroll calculation rules and defaults for a company.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "companyLocalId": { "type": "integer", "description": "Parent company local ID." },
+        "periodStartDay": { "type": "integer", "description": "Day of month when salary period starts (1-31)." },
+        "periodEndDay": { "type": "integer", "description": "Day of month when salary period ends (1-31)." },
+        "endMonthMode": { "type": "string", "enum": ["SAME_MONTH", "NEXT_MONTH"] },
+        "basicSalary": { "type": "string", "description": "Exact decimal basic salary." },
+        "foodAllowance": { "type": "string", "description": "Exact decimal food allowance." },
+        "transportAllowance": { "type": "string", "description": "Exact decimal transport allowance." },
+        "incentive": { "type": "string", "description": "Exact decimal incentive amount." },
+        "absenceDeductionPerDay": { "type": "string", "description": "Exact decimal absence deduction per day." },
+        "permissionDeductionPerHour": { "type": "string", "description": "Exact decimal permission deduction per hour." },
+        "standardHoursPerDay": { "type": "integer", "description": "Standard daily work hours (1-24)." },
+        "overtimeHourlyRate": { "type": "string", "description": "Exact decimal overtime base hourly rate." },
+        "overtimeMultiplier": { "type": "string", "description": "Exact decimal overtime multiplier." },
+        "restDayOfWeek": { "type": "integer", "description": "ISO day of week for weekly rest (1-7)." },
+        "autoFillRestDays": { "type": "boolean", "description": "Auto-fill weekly rest days when opening a period." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "userId",
+        "companyLocalId",
+        "periodStartDay",
+        "periodEndDay",
+        "endMonthMode",
+        "basicSalary",
+        "foodAllowance",
+        "transportAllowance",
+        "incentive",
+        "absenceDeductionPerDay",
+        "permissionDeductionPerHour",
+        "standardHoursPerDay",
+        "overtimeHourlyRate",
+        "overtimeMultiplier",
+        "restDayOfWeek",
+        "autoFillRestDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudLeaveType": {
+      "title": "CloudLeaveType",
+      "description": "Company-specific permitted leave type definition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "localId": { "type": "integer", "description": "Local Room leave type ID." },
+        "companyLocalId": { "type": "integer", "description": "Parent company local ID." },
+        "name": { "type": "string", "description": "Leave type name." },
+        "paidLeave": { "type": "boolean", "description": "Whether this leave is paid." },
+        "deductionPerDay": { "type": "string", "description": "Exact decimal deduction per day if unpaid." },
+        "sortOrder": { "type": "integer", "description": "Display sort order." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "localId", "companyLocalId", "name", "paidLeave", "deductionPerDay", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "CloudPayPeriod": {
+      "title": "CloudPayPeriod",
+      "description": "Payroll period for a company, including frozen statement snapshot when closed.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "localId": { "type": "integer", "description": "Local Room pay period ID." },
+        "companyLocalId": { "type": "integer", "description": "Parent company local ID." },
+        "startDate": { "type": "string", "description": "Period start ISO date (YYYY-MM-DD)." },
+        "endDate": { "type": "string", "description": "Period end ISO date (YYYY-MM-DD)." },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "localCreatedAt": { "type": "integer", "description": "Original epoch millis creation timestamp." },
+        "closedAtMillis": { "type": "integer", "description": "Optional epoch millis when closed." },
+        "snapshotJson": { "type": "string", "description": "Optional frozen statement JSON snapshot." },
+        "note": { "type": "string", "description": "Optional period note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "localId", "companyLocalId", "startDate", "endDate", "status", "localCreatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudAttendanceDay": {
+      "title": "CloudAttendanceDay",
+      "description": "Daily attendance record for a company.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "localId": { "type": "integer", "description": "Local Room attendance day ID." },
+        "companyLocalId": { "type": "integer", "description": "Parent company local ID." },
+        "date": { "type": "string", "description": "ISO date (YYYY-MM-DD)." },
+        "status": { "type": "string", "enum": ["PRESENT", "ABSENT", "LEAVE", "REST"] },
+        "checkInMinutes": { "type": "integer", "description": "Optional check-in minute of day (0-1440)." },
+        "checkOutMinutes": { "type": "integer", "description": "Optional check-out minute of day (0-1440)." },
+        "leaveTypeLocalId": { "type": "integer", "description": "Optional leave type local ID when status is LEAVE." },
+        "permissionHours": { "type": "string", "description": "Exact decimal permission hours." },
+        "note": { "type": "string", "description": "Optional day note." },
+        "localUpdatedAt": { "type": "integer", "description": "Epoch millis of last local edit." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "localId", "companyLocalId", "date", "status", "permissionHours", "localUpdatedAt", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and sync metadata owned by userId."
+    },
+    "/users/{userId}/companies/{companyDocId}": {
+      "schema": { "$ref": "#/entities/CloudCompany" },
+      "description": "Employer company profiles owned by userId."
+    },
+    "/users/{userId}/companies/{companyDocId}/settings/{settingsDocId}": {
+      "schema": { "$ref": "#/entities/CloudCompanySettings" },
+      "description": "Payroll calculation settings for a company."
+    },
+    "/users/{userId}/companies/{companyDocId}/leaveTypes/{leaveTypeDocId}": {
+      "schema": { "$ref": "#/entities/CloudLeaveType" },
+      "description": "Permitted leave types configured for a company."
+    },
+    "/users/{userId}/companies/{companyDocId}/periods/{periodDocId}": {
+      "schema": { "$ref": "#/entities/CloudPayPeriod" },
+      "description": "Payroll periods for a company."
+    },
+    "/users/{userId}/companies/{companyDocId}/attendanceDays/{dayDocId}": {
+      "schema": { "$ref": "#/entities/CloudAttendanceDay" },
+      "description": "Daily attendance entries for a company."
+    }
+  }
+}

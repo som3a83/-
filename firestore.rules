@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function companyExists(userId, companyDocId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId)/companies/$(companyDocId));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() <= 120 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+             (!('lastSyncedAt' in data) || isValidTimestamp(data.lastSyncedAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCompany(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.localId is int && data.localId >= 1 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             (!('employeeCode' in data) || (data.employeeCode is string && data.employeeCode.size() <= 60)) &&
+             (!('department' in data) || (data.department is string && data.department.size() <= 100)) &&
+             (!('jobTitle' in data) || (data.jobTitle is string && data.jobTitle.size() <= 100)) &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 20 &&
+             (!('employmentStartDate' in data) || (data.employmentStartDate is string && data.employmentStartDate.size() <= 20)) &&
+             data.activeCompany is bool &&
+             data.localCreatedAt is int && data.localCreatedAt >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCompanySettings(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.companyLocalId is int && data.companyLocalId >= 1 &&
+             data.periodStartDay is int && data.periodStartDay >= 1 && data.periodStartDay <= 31 &&
+             data.periodEndDay is int && data.periodEndDay >= 1 && data.periodEndDay <= 31 &&
+             data.endMonthMode is string && (data.endMonthMode == 'SAME_MONTH' || data.endMonthMode == 'NEXT_MONTH') &&
+             data.basicSalary is string && data.basicSalary.size() >= 1 && data.basicSalary.size() <= 30 &&
+             data.foodAllowance is string && data.foodAllowance.size() >= 1 && data.foodAllowance.size() <= 30 &&
+             data.transportAllowance is string && data.transportAllowance.size() >= 1 && data.transportAllowance.size() <= 30 &&
+             data.incentive is string && data.incentive.size() >= 1 && data.incentive.size() <= 30 &&
+             data.absenceDeductionPerDay is string && data.absenceDeductionPerDay.size() >= 1 && data.absenceDeductionPerDay.size() <= 30 &&
+             data.permissionDeductionPerHour is string && data.permissionDeductionPerHour.size() >= 1 && data.permissionDeductionPerHour.size() <= 30 &&
+             data.standardHoursPerDay is int && data.standardHoursPerDay >= 1 && data.standardHoursPerDay <= 24 &&
+             data.overtimeHourlyRate is string && data.overtimeHourlyRate.size() >= 1 && data.overtimeHourlyRate.size() <= 30 &&
+             data.overtimeMultiplier is string && data.overtimeMultiplier.size() >= 1 && data.overtimeMultiplier.size() <= 30 &&
+             data.restDayOfWeek is int && data.restDayOfWeek >= 1 && data.restDayOfWeek <= 7 &&
+             data.autoFillRestDays is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLeaveType(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.localId is int && data.localId >= 1 &&
+             data.companyLocalId is int && data.companyLocalId >= 1 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.paidLeave is bool &&
+             data.deductionPerDay is string && data.deductionPerDay.size() >= 1 && data.deductionPerDay.size() <= 30 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPayPeriod(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.localId is int && data.localId >= 1 &&
+             data.companyLocalId is int && data.companyLocalId >= 1 &&
+             data.startDate is string && data.startDate.size() >= 1 && data.startDate.size() <= 20 &&
+             data.endDate is string && data.endDate.size() >= 1 && data.endDate.size() <= 20 &&
+             data.status is string && (data.status == 'OPEN' || data.status == 'CLOSED') &&
+             data.localCreatedAt is int && data.localCreatedAt >= 0 &&
+             (!('closedAtMillis' in data) || (data.closedAtMillis is int && data.closedAtMillis >= 0)) &&
+             (!('snapshotJson' in data) || (data.snapshotJson is string && data.snapshotJson.size() <= 50000)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendanceDay(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.localId is int && data.localId >= 1 &&
+             data.companyLocalId is int && data.companyLocalId >= 1 &&
+             data.date is string && data.date.size() >= 1 && data.date.size() <= 20 &&
+             data.status is string && (data.status == 'PRESENT' || data.status == 'ABSENT' || data.status == 'LEAVE' || data.status == 'REST') &&
+             (!('checkInMinutes' in data) || (data.checkInMinutes is int && data.checkInMinutes >= 0 && data.checkInMinutes <= 1440)) &&
+             (!('checkOutMinutes' in data) || (data.checkOutMinutes is int && data.checkOutMinutes >= 0 && data.checkOutMinutes <= 1440)) &&
+             (!('leaveTypeLocalId' in data) || (data.leaveTypeLocalId is int && data.leaveTypeLocalId >= 1)) &&
+             data.permissionHours is string && data.permissionHours.size() >= 1 && data.permissionHours.size() <= 30 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 1000)) &&
+             data.localUpdatedAt is int && data.localUpdatedAt >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'lastSyncedAt', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'lastSyncedAt', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /companies/{companyDocId} {
+        allow get: if isOwner(userId) && isValidId(companyDocId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(companyDocId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'name', 'currency', 'activeCompany', 'localCreatedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'name', 'employeeCode', 'department', 'jobTitle', 'currency', 'employmentStartDate', 'activeCompany', 'localCreatedAt', 'createdAt', 'updatedAt']) &&
+                         isValidCompany(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(companyDocId) &&
+                         isValidCompany(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'name', 'employeeCode', 'department', 'jobTitle', 'currency', 'employmentStartDate', 'activeCompany', 'localCreatedAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(companyDocId);
+
+        match /settings/{settingsDocId} {
+          allow get: if isOwner(userId) && isValidId(companyDocId) && isValidId(settingsDocId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(companyDocId) &&
+                           isValidId(settingsDocId) &&
+                           incoming().keys().hasAll([
+                             'userId', 'companyLocalId', 'periodStartDay', 'periodEndDay', 'endMonthMode',
+                             'basicSalary', 'foodAllowance', 'transportAllowance', 'incentive',
+                             'absenceDeductionPerDay', 'permissionDeductionPerHour', 'standardHoursPerDay',
+                             'overtimeHourlyRate', 'overtimeMultiplier', 'restDayOfWeek', 'autoFillRestDays',
+                             'createdAt', 'updatedAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'companyLocalId', 'periodStartDay', 'periodEndDay', 'endMonthMode',
+                             'basicSalary', 'foodAllowance', 'transportAllowance', 'incentive',
+                             'absenceDeductionPerDay', 'permissionDeductionPerHour', 'standardHoursPerDay',
+                             'overtimeHourlyRate', 'overtimeMultiplier', 'restDayOfWeek', 'autoFillRestDays',
+                             'createdAt', 'updatedAt'
+                           ]) &&
+                           isValidCompanySettings(incoming(), userId) &&
+                           companyExists(userId, companyDocId);
+
+          allow update: if isOwner(userId) &&
+                           isValidId(companyDocId) &&
+                           isValidId(settingsDocId) &&
+                           isValidCompanySettings(incoming(), userId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'companyLocalId', 'periodStartDay', 'periodEndDay', 'endMonthMode',
+                             'basicSalary', 'foodAllowance', 'transportAllowance', 'incentive',
+                             'absenceDeductionPerDay', 'permissionDeductionPerHour', 'standardHoursPerDay',
+                             'overtimeHourlyRate', 'overtimeMultiplier', 'restDayOfWeek', 'autoFillRestDays',
+                             'updatedAt'
+                           ]);
+
+          allow delete: if isOwner(userId) && isValidId(companyDocId) && isValidId(settingsDocId);
+        }
+
+        match /leaveTypes/{leaveTypeDocId} {
+          allow get: if isOwner(userId) && isValidId(companyDocId) && isValidId(leaveTypeDocId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(companyDocId) &&
+                           isValidId(leaveTypeDocId) &&
+                           incoming().keys().hasAll(['userId', 'localId', 'companyLocalId', 'name', 'paidLeave', 'deductionPerDay', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'localId', 'companyLocalId', 'name', 'paidLeave', 'deductionPerDay', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                           isValidLeaveType(incoming(), userId) &&
+                           companyExists(userId, companyDocId);
+
+          allow update: if isOwner(userId) &&
+                           isValidId(companyDocId) &&
+                           isValidId(leaveTypeDocId) &&
+                           isValidLeaveType(incoming(), userId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'companyLocalId', 'name', 'paidLeave', 'deductionPerDay', 'sortOrder', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(companyDocId) && isValidId(leaveTypeDocId);
+        }
+
+        match /periods/{periodDocId} {
+          allow get: if isOwner(userId) && isValidId(companyDocId) && isValidId(periodDocId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(companyDocId) &&
+                           isValidId(periodDocId) &&
+                           incoming().keys().hasAll(['userId', 'localId', 'companyLocalId', 'startDate', 'endDate', 'status', 'localCreatedAt', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'localId', 'companyLocalId', 'startDate', 'endDate', 'status', 'localCreatedAt', 'closedAtMillis', 'snapshotJson', 'note', 'createdAt', 'updatedAt']) &&
+                           isValidPayPeriod(incoming(), userId) &&
+                           companyExists(userId, companyDocId);
+
+          allow update: if isOwner(userId) &&
+                           isValidId(companyDocId) &&
+                           isValidId(periodDocId) &&
+                           isValidPayPeriod(incoming(), userId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'companyLocalId', 'startDate', 'endDate', 'status', 'localCreatedAt', 'closedAtMillis', 'snapshotJson', 'note', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(companyDocId) && isValidId(periodDocId);
+        }
+
+        match /attendanceDays/{dayDocId} {
+          allow get: if isOwner(userId) && isValidId(companyDocId) && isValidId(dayDocId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(companyDocId) &&
+                           isValidId(dayDocId) &&
+                           incoming().keys().hasAll(['userId', 'localId', 'companyLocalId', 'date', 'status', 'permissionHours', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'localId', 'companyLocalId', 'date', 'status', 'checkInMinutes', 'checkOutMinutes', 'leaveTypeLocalId', 'permissionHours', 'note', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+                           isValidAttendanceDay(incoming(), userId) &&
+                           companyExists(userId, companyDocId);
+
+          allow update: if isOwner(userId) &&
+                           isValidId(companyDocId) &&
+                           isValidId(dayDocId) &&
+                           isValidAttendanceDay(incoming(), userId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'companyLocalId', 'date', 'status', 'checkInMinutes', 'checkOutMinutes', 'leaveTypeLocalId', 'permissionHours', 'note', 'localUpdatedAt', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(companyDocId) && isValidId(dayDocId);
+        }
+      }
+    }
+  }
+}

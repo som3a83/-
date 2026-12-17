@@ -1,0 +1,6 @@
+{
+  "name": "مرتبي",
+  "description": "تطبيق لحساب المرتب ومتابعة الحضور والانصراف للشركات مع الحفظ المحلي والمزامنة السحابية عبر Firebase",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
