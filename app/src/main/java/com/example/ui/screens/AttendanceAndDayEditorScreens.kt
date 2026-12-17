@@ -640,7 +640,7 @@ fun DayEditorSheet(
     var permissionText by remember(date, existingDay) {
         mutableStateOf(
             if (existingDay != null && existingDay.permissionHours > BigDecimal.ZERO) {
-                Formatters.hours(existingDay.permissionHours)
+                Formatters.preciseHours(existingDay.permissionHours)
             } else {
                 "0"
             }
