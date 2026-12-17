@@ -1,10 +1,12 @@
 package com.example.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -14,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -22,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,7 +37,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.R
 import com.example.auth.authStateFlow
-import com.example.auth.signOut
 import com.example.data.local.AppPreferences
 import com.example.data.local.CompanySettingsEntity
 import com.example.data.local.MoratabiDatabase
@@ -44,7 +45,6 @@ import com.example.data.remote.FirestorePayrollRepository
 import com.example.domain.PeriodStatus
 import com.example.export.BackupPreview
 import com.example.export.StatementExporter
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BackupAndSettingsScreen
 import com.example.ui.screens.CompaniesScreen
 import com.example.ui.screens.CompanyDashboardScreen
@@ -61,6 +61,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
 
 object MoratabiRoutes {
     const val COMPANIES = "companies"
@@ -90,15 +91,50 @@ object MoratabiRoutes {
 fun MoratabiApp(auth: FirebaseAuth = Firebase.auth) {
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
     val user = currentUser
-    if (user == null) {
-        AuthScreen(onAuthSuccess = {})
+    var authError by remember { mutableStateOf<String?>(null) }
+    var authAttempt by remember { mutableIntStateOf(0) }
+    var localAuthReady by remember { mutableStateOf(false) }
+
+    // Personal-use mode: silently replace any Google account session with one
+    // persistent anonymous Firebase identity. No email picker or registration UI.
+    LaunchedEffect(auth, authAttempt) {
+        localAuthReady = false
+        authError = null
+        try {
+            if (auth.currentUser?.isAnonymous != true) {
+                auth.signOut()
+            }
+            if (auth.currentUser == null) {
+                auth.signInAnonymously().await()
+            }
+            localAuthReady = true
+        } catch (error: Exception) {
+            authError = error.localizedMessage
+                ?.takeIf { it.isNotBlank() }
+                ?: "تعذر تهيئة التطبيق. تحقق من اتصال الإنترنت وإعداد الدخول المجهول في Firebase."
+        }
+    }
+
+    if (!localAuthReady || user == null || !user.isAnonymous) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+            ) {
+                Text(text = authError ?: "جارٍ تجهيز مرتبي...", color = NavyPrimary)
+                if (authError != null) {
+                    Button(onClick = { authAttempt++ }) {
+                        Text("إعادة المحاولة")
+                    }
+                }
+            }
+        }
     } else {
-        val uid = user.uid
-        key(uid) {
+        key(user.uid) {
             AuthenticatedMoratabiContent(
-                currentUserId = uid,
-                currentUserName = user.displayName ?: "مستخدم مرتبي",
-                currentUserEmail = user.email
+                currentUserId = user.uid,
+                currentUserName = "ملف شخصي",
+                currentUserEmail = null
             )
         }
     }
@@ -132,8 +168,6 @@ private fun AuthenticatedMoratabiContent(
     )
 
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val startupState by viewModel.startupState.collectAsStateWithLifecycle()
     val failedBiometricAttempts by viewModel.failedBiometricAttempts.collectAsStateWithLifecycle()
@@ -505,13 +539,7 @@ private fun AuthenticatedMoratabiContent(
                     onShowMessage = { msg -> viewModel.viewModelScopeLaunchMessage(msg) },
                     onSyncToCloud = { viewModel.syncNowToCloud() },
                     onRestoreFromCloud = { viewModel.restoreFromCloud() },
-                    onSignOut = {
-                        signOut(
-                            credentialManager = credentialManager,
-                            scope = scope,
-                            onBeforeSignOut = { viewModel.prepareForSignOut() }
-                        )
-                    },
+                    onSignOut = {},
                     onExportBackupJson = { pass -> viewModel.exportBackupJson(context, pass) },
                     onPickRestoreUri = { uri -> viewModel.readBackupPreviewFromUri(context, uri) },
                     onDecryptBackup = { encryptedText, pass ->

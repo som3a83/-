@@ -221,12 +221,8 @@ class MoratabiViewModel(
 
     init {
         viewModelScope.launch {
-            val lastUid = preferences.getLastSignedInUidOnce()
-            if (lastUid != null && lastUid != currentUserId) {
-                withContext(Dispatchers.IO) {
-                    repository.clearAllLocalData()
-                }
-            }
+            // Preserve on-device payroll data when moving from Google login
+            // to the app's anonymous personal-use identity.
             preferences.setLastSignedInUid(currentUserId)
 
             val count = repository.getCompanyCountOnce()

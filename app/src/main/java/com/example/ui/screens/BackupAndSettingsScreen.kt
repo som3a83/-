@@ -119,7 +119,6 @@ fun BackupAndSettingsScreen(
     var selectedYear by remember { mutableIntStateOf(LocalDate.now().year) }
     var showBackupExportDialog by remember { mutableStateOf(false) }
     var showRestoreCloudDialog by remember { mutableStateOf(false) }
-    var showSignOutDialog by remember { mutableStateOf(false) }
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -278,7 +277,7 @@ fun BackupAndSettingsScreen(
                             )
                             Column {
                                 Text(
-                                    text = userName.ifBlank { "حساب جوجل" },
+                                    text = userName.ifBlank { "ملف شخصي" },
                                     style = MaterialTheme.typography.titleSmall,
                                     color = NavyPrimary,
                                     fontWeight = FontWeight.Bold
@@ -304,7 +303,7 @@ fun BackupAndSettingsScreen(
                     }
 
                     val syncStatusLabel = when (cloudSyncState) {
-                        is CloudSyncUiState.Idle -> "المزامنة التلقائية مفعّلة مع حساب جوجل"
+                        is CloudSyncUiState.Idle -> "المزامنة التلقائية مفعّلة لملفك الشخصي"
                         is CloudSyncUiState.Syncing -> "جارٍ المزامنة مع Firebase..."
                         is CloudSyncUiState.Synced -> {
                             val timeText = cloudSyncState.lastSyncedMillis?.let { ms ->
@@ -370,20 +369,7 @@ fun BackupAndSettingsScreen(
                             Text("استعادة السحابة", fontWeight = FontWeight.Bold)
                         }
 
-                        OutlinedButton(
-                            onClick = { showSignOutDialog = true },
-                            enabled = !isSyncing,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("sign_out_button"),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("تسجيل الخروج", fontWeight = FontWeight.Bold)
-                        }
+
                     }
                 }
             }
@@ -604,7 +590,7 @@ fun BackupAndSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "بياناتك محفوظة محلياً ومربوطة بحساب جوجل على Firebase للمزامنة والنسخ الاحتياطي.",
+                        text = "بياناتك محفوظة على هذا الهاتف، وتتم مزامنتها ونسخها احتياطياً تلقائياً دون الحاجة إلى بريد إلكتروني أو تسجيل دخول.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = NavyPrimary
                     )
@@ -635,32 +621,6 @@ fun BackupAndSettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showRestoreCloudDialog = false }) {
-                    Text("إلغاء")
-                }
-            }
-        )
-    }
-
-    if (showSignOutDialog) {
-        AlertDialog(
-            onDismissRequest = { showSignOutDialog = false },
-            title = { Text("تسجيل الخروج", fontWeight = FontWeight.Bold) },
-            text = {
-                Text("متأكد إنك عايز تسجّل الخروج من حساب جوجل؟ يمكنك تسجيل الدخول تاني في أي وقت.")
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showSignOutDialog = false
-                        onSignOut()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("تسجيل الخروج")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSignOutDialog = false }) {
                     Text("إلغاء")
                 }
             }
