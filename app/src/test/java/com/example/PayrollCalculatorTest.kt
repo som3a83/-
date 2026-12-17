@@ -173,19 +173,19 @@ class PayrollCalculatorTest {
             startDate = LocalDate.of(2026, 10, 1),
             endDate = LocalDate.of(2026, 10, 30)
         )
-        val days = listOf(
-            AttendanceDayEntity(companyId = 241L, date = LocalDate.of(2026, 10, 2), status = AttendanceStatus.ABSENT),
-            AttendanceDayEntity(companyId = 241L, date = LocalDate.of(2026, 10, 3), status = AttendanceStatus.ABSENT),
-            AttendanceDayEntity(companyId = 241L, date = LocalDate.of(2026, 10, 4), status = AttendanceStatus.ABSENT),
+        val days = (1..30).map { day ->
+            val isAbsent = day in setOf(2, 3, 4)
             AttendanceDayEntity(
                 companyId = 241L,
-                date = LocalDate.of(2026, 10, 5),
-                status = AttendanceStatus.PRESENT,
-                permissionHours = BigDecimal("4.754722222")
+                date = LocalDate.of(2026, 10, day),
+                status = if (isAbsent) AttendanceStatus.ABSENT else AttendanceStatus.PRESENT,
+                permissionHours = if (day == 5) BigDecimal("4.754722222") else BigDecimal.ZERO
             )
-        )
+        }
 
         val statement = PayrollCalculator.computeStatement(company, settings, period, days, emptyList())
+        assertEquals(27, statement.presentDays)
+        assertEquals(30, statement.periodDaysCount)
         assertEquals(BigDecimal("4.754722"), statement.totalPermissionHours)
         assertEquals(BigDecimal("600.00"), statement.absenceDeduction)
         assertEquals(BigDecimal("118.87"), statement.permissionDeduction)
