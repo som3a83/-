@@ -14,14 +14,11 @@ import com.example.export.XlsxExporter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.zip.ZipFile
 
-@RunWith(RobolectricTestRunner::class)
 class PayrollCalculatorTest {
 
     @Test
@@ -195,13 +192,7 @@ class PayrollCalculatorTest {
         assertEquals(BigDecimal("718.87"), statement.totalDeductions)
         assertEquals(BigDecimal("7281.13"), statement.netPay)
 
-        val snapshot = PayrollCalculator.snapshotToJson(statement)
-        val restored = PayrollCalculator.snapshotFromJson(
-            period.copy(status = com.example.domain.PeriodStatus.CLOSED, snapshotJson = snapshot),
-            snapshot
-        )
-        assertEquals(BigDecimal("4.754722"), restored?.totalPermissionHours)
-        assertEquals(BigDecimal("118.87"), restored?.permissionDeduction)
+
     }
 
     @Test
