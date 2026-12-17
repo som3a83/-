@@ -114,9 +114,11 @@ object Formatters {
         AttendanceStatus.REST -> "راحة"
     }
 
+    fun preciseHours(hours: BigDecimal): String = hours.stripTrailingZeros().toPlainString()
+
     fun parseDecimalOrZero(raw: String): BigDecimal {
         val normalized = raw.trim().replace(",", ".")
-        return normalized.toBigDecimalOrNull()?.setScale(2, RoundingMode.HALF_UP)
+        return normalized.toBigDecimalOrNull()?.setScale(6, RoundingMode.HALF_UP)
             ?: BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
     }
 }
