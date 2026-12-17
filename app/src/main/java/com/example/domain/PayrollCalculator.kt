@@ -120,7 +120,7 @@ object PayrollCalculator {
 
         totalWorkedHours = totalWorkedHours.setScale(2, RoundingMode.HALF_UP)
         totalOvertimeHours = totalOvertimeHours.setScale(2, RoundingMode.HALF_UP)
-        totalPermissionHours = totalPermissionHours.setScale(2, RoundingMode.HALF_UP)
+        totalPermissionHours = totalPermissionHours.setScale(6, RoundingMode.HALF_UP)
         leaveDeduction = leaveDeduction.setScale(2, RoundingMode.HALF_UP)
 
         val basicSalary = settings.basicSalary.setScale(2, RoundingMode.HALF_UP)
@@ -278,6 +278,7 @@ object PayrollCalculator {
         return try {
             val obj = JSONObject(json)
             fun bd(key: String) = obj.getString(key).toBigDecimal().setScale(2, RoundingMode.HALF_UP)
+            fun bdHours(key: String) = obj.getString(key).toBigDecimal().setScale(6, RoundingMode.HALF_UP)
             fun optStr(key: String): String? =
                 if (obj.isNull(key)) null else obj.optString(key).takeIf { it.isNotBlank() }
 
@@ -300,7 +301,7 @@ object PayrollCalculator {
                 restDays = obj.getInt("restDays"),
                 totalWorkedHours = bd("totalWorkedHours"),
                 totalOvertimeHours = bd("totalOvertimeHours"),
-                totalPermissionHours = bd("totalPermissionHours"),
+                totalPermissionHours = bdHours("totalPermissionHours"),
                 basicSalary = bd("basicSalary"),
                 foodAllowance = bd("foodAllowance"),
                 transportAllowance = bd("transportAllowance"),
