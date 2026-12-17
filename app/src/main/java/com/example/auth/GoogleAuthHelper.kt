@@ -101,37 +101,70 @@ fun onGoogleSignInClicked(
     onAuthCancelled: () -> Unit = {}
 ) {
     val activity = context.findActivity() ?: run {
-        onAuthError("تعذر فتح نافذة تسجيل الدخول")
+        onAuthError("تعذر فتح نافذة تسجيل الدخول. أغلق التطبيق وافتحه مرة أخرى.")
         return
     }
     val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
-        onAuthError("إعدادات تسجيل الدخول بحساب جوجل غير مكتملة")
+        context.getString(R.string.default_web_client_id).takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Web client ID is empty")
+    } catch (e: Exception) {
+        Log.e(AUTH_TAG, "Google web client ID is missing", e)
+        onAuthError("إعدادات Google Sign-In غير مكتملة داخل التطبيق.")
         return
     }
+
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
     val request = GetCredentialRequest.Builder()
         .addCredentialOption(signInOption)
         .build()
+
     scope.launch {
         try {
-            val cred = credentialManager.getCredential(activity, request).credential
-            if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-                onAuthSuccess()
-            } else {
-                onAuthError("نوع بيانات الدخول غير مدعوم")
+            Log.i(AUTH_TAG, "Starting Google account selection")
+            val credential = kotlinx.coroutines.withTimeout(60_000L) {
+                credentialManager.getCredential(activity, request).credential
             }
+            if (credential !is CustomCredential ||
+                credential.type != TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            ) {
+                Log.e(AUTH_TAG, "Unsupported credential type: ${credential::class.java.name}")
+                onAuthError("تم اختيار الحساب، لكن Google لم يُرجع رمز الدخول المطلوب. حدّث خدمات Google ثم حاول مرة أخرى.")
+                return@launch
+            }
+
+            val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+            if (idToken.isBlank()) {
+                onAuthError("Google لم يُرجع رمز تحقق صالحًا. حاول مرة أخرى.")
+                return@launch
+            }
+
+            val authResult = Firebase.auth.signInWithCredential(
+                GoogleAuthProvider.getCredential(idToken, null)
+            ).await()
+
+            if (authResult.user == null || Firebase.auth.currentUser == null) {
+                Log.e(AUTH_TAG, "Firebase sign-in completed without a current user")
+                onAuthError("لم يكتمل ربط حساب Google بحساب التطبيق. راجع إعدادات Firebase.")
+                return@launch
+            }
+
+            Log.i(AUTH_TAG, "Google/Firebase sign-in succeeded for uid=${authResult.user?.uid}")
+            onAuthSuccess()
         } catch (e: GetCredentialCancellationException) {
-            Log.w(AUTH_TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
+            Log.w(AUTH_TAG, "Google Sign-In cancelled: ${e.message}", e)
             onAuthCancelled()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(AUTH_TAG, "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "فشل تسجيل الدخول بحساب جوجل")
+            Log.e(AUTH_TAG, "Google Sign-In failed: ${e.javaClass.simpleName}: ${e.message}", e)
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() && it != "null" }
+            val code = (e as? com.google.firebase.auth.FirebaseAuthException)?.errorCode
+            val message = when {
+                code != null -> "تعذر تسجيل الدخول إلى Firebase ( $code ). تأكد من تفعيل Google في Firebase ومطابقة SHA-1 لشهادة التطبيق."
+                detail != null -> "فشل تسجيل الدخول: $detail"
+                else -> "فشل تسجيل الدخول بعد اختيار الحساب. تأكد من اتصال الإنترنت وإعدادات Google وFirebase."
+            }
+            onAuthError(message)
         }
     }
 }
